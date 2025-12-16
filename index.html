@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<title>İki Nəfərlik Futbol Quiz Oyunu</title>
+<style>
+body{margin:0;font-family:Arial;background:linear-gradient(#27ae60,#145a32);display:flex;justify-content:center;align-items:center;height:100vh}
+#game{background:#fff;width:95%;max-width:1100px;border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+h1{text-align:center}
+#info{display:flex;justify-content:space-between;font-size:18px;margin-bottom:10px}
+#question{font-size:20px;margin:15px 0;font-weight:bold}
+.answers button{display:block;width:100%;margin:6px 0;padding:10px;border:none;border-radius:10px;font-size:16px;cursor:pointer}
+.answers button:hover{background:#ecf0f1}
+#field{position:relative;height:300px;background:linear-gradient(#1abc9c,#16a085);border-radius:15px;margin-top:20px;overflow:hidden}
+.player{position:absolute;bottom:40px;width:120px;height:180px}
+#p1{left:40px}
+#p2{right:40px}
+#goal{position:absolute;right:0;top:80px;width:120px;height:120px;border:5px solid #fff}
+#ball{position:absolute;left:180px;bottom:70px;width:30px;height:30px;border-radius:50%;background:white;border:3px solid black;display:none}
+.kick{animation:kick 0.8s linear}
+.save{animation:save 0.8s linear}
+@keyframes kick{to{transform:translateX(600px)}}
+@keyframes save{to{transform:translateX(300px)}}
+#status{text-align:center;font-size:20px;margin-top:10px;font-weight:bold}
+#gameover{display:none;text-align:center;font-size:48px;color:red;font-weight:bold;margin-top:30px}
+</style>
+</head>
+<body>
+<div id="game">
+<h1>⚽ İki Nəfərlik Pensiya Quiz Oyunu</h1>
+<div id="info">
+<div>İştirakçı 1: <span id="s1">0</span></div>
+<div>İştirakçı 2 (Qapıçı): <span id="s2">0</span></div>
+</div>
+<div id="question"></div>
+<div class="answers" id="answers"></div>
+<div id="field">
+<svg class="player" id="p1" viewBox="0 0 200 300">
+<circle cx="100" cy="40" r="30" fill="#f1c27d"/>
+<rect x="70" y="70" width="60" height="80" rx="20" fill="#2980b9"/>
+<line x1="90" y1="150" x2="60" y2="230" stroke="#000" stroke-width="10"/>
+<line x1="110" y1="150" x2="140" y2="230" stroke="#000" stroke-width="10"/>
+</svg>
+<svg class="player" id="p2" viewBox="0 0 200 300">
+<circle cx="100" cy="40" r="30" fill="#f1c27d"/>
+<rect x="65" y="70" width="70" height="90" rx="20" fill="#c0392b"/>
+<!-- qollar -->
+<line x1="65" y1="95" x2="20" y2="140" stroke="#000" stroke-width="10"/>
+<line x1="135" y1="95" x2="180" y2="140" stroke="#000" stroke-width="10"/>
+<!-- ayaqlar -->
+<line x1="85" y1="160" x2="70" y2="250" stroke="#000" stroke-width="12"/>
+<line x1="115" y1="160" x2="130" y2="250" stroke="#000" stroke-width="12"/>
+</svg>
+<div id="goal"></div>
+<div id="ball"></div>
+</div>
+<div id="status"></div>
+<div id="gameover">GAME OVER</div>
+</div>
+<script>
+// 40 TAM SUAL
+const questions=[
+{q:"Pensiya sistemi sosial institut olaraq ilk dəfə kim tərəfindən hərbiçilər üçün tətbiq edilmişdir?",a:["Otto fon Bismark","Qay Yuli Sezar","Napoleon Bonapart","Böyük Katerina"],c:1},
+{q:"Qay Yuli Sezar tərəfindən hərbiçilər üçün tətbiq edilən pensiya təminatı nəyi nəzərdə tuturdu?",a:["Aylıq pul müavinəti","Hərbi düşərgədə qalmaq","Zəbt edilən torpaqlardan torpaq payı","Ailənin tam təminatı"],c:2},
+{q:"Müasir pensiya sisteminin tarixi hansı dövrlərdən başlayır?",a:["XV–XVI","XVIII–XIX","XX","Orta əsrlər"],c:1},
+{q:"Tammiqyaslı pensiya sistemi hansı ölkənin kanslerinin islahatları ilə formalaşdı?",a:["Fransa","Böyük Britaniya","Almaniya","İsveç"],c:2},
+{q:"Almaniyada ümumi pensiya təminatı nə vaxtdan tətbiq olunmağa başladı?",a:["1883","1884","1889","1900"],c:2},
+{q:"Pensiya sistemi institutları hansı sosial funksiyaları daşıyır?",a:["Kredit","Yoxsulluqdan müdafiə","Qiymət sabitliyi","Ticarət"],c:1},
+{q:"Pensiya sisteminin baza elementlərinə hansı daxil deyil?",a:["Sosial sığorta","Özəl təşəbbüs","Dövlət büdcəsindən xərclər","Korporativ"],c:2},
+{q:"Milli pensiya sistemlərində dominant rol oynayan institut hansıdır?",a:["Özəl fond","Sosial sığorta","Korporativ","Fərdi"],c:1},
+{q:"Pensiya strategiyasını düzgün seçmək üçün hansı yanaşma vacibdir?",a:["Maliyyə","Statistik","Funksional","İnstitusional"],c:3},
+{q:"İnkişaf etməkdə olan ölkələr neçə qrupa bölünür?",a:["2","3","4","5"],c:1},
+{q:"Pensiya standartları BVF hesabatlarında əksini tapmayıb?",a:["BVF","Dünya Bankı","BƏT","Avropa Sosial Xartiyası"],c:0},
+{q:"Dünya Bankının əsas pensiya hesabatı hansıdır?",a:["Gələcəyin Sosial Sığortası","Yaşlı Nəsil Böhranının Qarşının Alınması","Qlobal Pensiya","Davalı Sistemlər"],c:1},
+{q:"Hansı model maliyyə baxımından qeyri-effektivdir?",a:["İcbari fond","PAYG","Könüllü","Üç sütun"],c:1},
+{q:"Üç sütunlu modelin birinci sütunu nədir?",a:["Könüllü","Minimum pensiya","Özəl fond","Korporativ"],c:1},
+{q:"İkinci sütun hansı funksiyanı daşıyır?",a:["Vergi","Qənaət və sığorta","Yardım","İdarəetmə"],c:1},
+{q:"Pensiyalar hansı vasitə ilə maliyyələşir?",a:["Büdcə","Sığorta və vergilər","İanə","Kredit"],c:1},
+{q:"Azərbaycan hansı sosial sənədə qoşulub?",a:["Paris","AİHK","Avropa Sosial Xartiyası","BMTP"],c:2},
+{q:"Avropa Sosial Xartiyası nə vaxt qəbul edilib?",a:["1948","1961","1996","2000"],c:1},
+{q:"Rezidualist sistem nədir?",a:["Hamıya","Yalnız ehtiyaclılara","Özəl","Fərdi"],c:1},
+{q:"Universal sistemin əsas xüsusiyyəti nədir?",a:["Özəl","Dövlət dominantlığı","Korporativ","Fərdi"],c:1},
+{q:"Pensiya növləri hansılardır?",a:["Könüllü","Əmək və sosial","Dövlət","Özəl"],c:1},
+{q:"Əmək pensiyasının növü olmayan hansıdır?",a:["Yaşa görə","Əlilliyə görə","Ailə başçısını itirmə","Sosial yardım"],c:3},
+{q:"Pensiya hansı fond hesabına ödənilir?",a:["Nazirlik","Sığorta Fondu","DSMF","Məşğulluq"],c:2},
+{q:"Sosial pensiya kimlərə verilir?",a:["İşləyənlər","Əmək pensiyası olanlar","Əmək qabiliyyəti olmayanlar","Hamı"],c:2},
+{q:"Sosial pensiya yaşı (kişilər)?",a:["62","65","67","70"],c:2},
+{q:"Sosial pensiya yaşı (qadınlar)?",a:["60","62","65","57"],c:1},
+{q:"3 uşaq anası neçə yaşda sosial pensiya alır?",a:["55","57","60","62"],c:1},
+{q:"Sosial pensiya kimə verilir?",a:["İşləyənlər","Ailə başçısını itirmiş uşaqlar","Əmək pensiyası alanlar","Həkimlər"],c:1},
+{q:"Əlil uşaqlar üçün yaş həddi?",a:["18","16","14","20"],c:1},
+{q:"I qrup əlillərə sosial pensiya nə qədərdir?",a:["80%","100%","50%","Minimum əmək haqqı"],c:1},
+{q:"II qrup əlillərə sosial pensiya?",a:["100%","90%","80%","70%"],c:2},
+{q:"Ailə başçısını itirmiş uşaqlara?",a:["50%","60%","80%","100%"],c:2},
+{q:"Pensiya sistemi hansı institutları əhatə edir?",a:["İqtisadi,mədəni","Siyasi,coğrafi","İqtisadi,sosial,hüquqi","Regional"],c:2},
+{q:"Dünya Bankının əsas yanaşması nədir?",a:["Artım əlaqəsi","Məbləğ","Keyfiyyət","Ədalət"],c:0},
+{q:"Avropa Sosial Xartiyasında sosial pensiya necə artırılır?",a:["Təcili","Stabil","Proqressiv","10 ildən bir"],c:2},
+{q:"PAYG şəxsi yığımı niyə azaldır?",a:["Rəqabət","Dövlət öhdəliyi","İnflyasiya","Bazar yoxdur"],c:1},
+{q:"Pensiya institutlarının modernləşməsi nədən asılıdır?",a:["Kredit","Məşğulluq","Fundamental problemlərin həlli","Siyasət"],c:2}
+];
+// RANDOM BAŞLANĞIC
+// sualları iki fərqli hovuzda saxla
+let attackerPool=[...questions].sort(()=>Math.random()-0.5);
+let keeperPool=[...questions].sort(()=>Math.random()-0.5);
+let i=0,j=0,turn=1,s1=0,s2=0;
+let attackerWrong=false;
+const qEl=document.getElementById('question');
+const aEl=document.getElementById('answers');
+const ball=document.getElementById('ball');
+const st=document.getElementById('status');
+function loadQ(){
+ if(i>=attackerPool.length || j>=keeperPool.length){st.innerText="Oyun bitdi";return;}
+ let q;
+ if(turn===1){
+   q=attackerPool[i];
+   qEl.innerText="Hücumçu sualı: "+q.q;
+ } else {
+   q=keeperPool[j];
+   qEl.innerText="Qapıçı sualı: "+q.q;
+ }
+ aEl.innerHTML="";
+ q.a.forEach((t,ix)=>{
+  let b=document.createElement('button');
+  b.innerText=t;
+  b.onclick=()=>answer(ix);
+  aEl.appendChild(b);
+ });
+}const q=pool[i];qEl.innerText=(turn===1?"İştirakçı 1 hücum edir: ":"İştirakçı 2 müdafiədədir: ")+q.q;aEl.innerHTML="";q.a.forEach((t,ix)=>{let b=document.createElement('button');b.innerText=t;b.onclick=()=>answer(ix);aEl.appendChild(b);});}
+function answer(ix){
+ ball.style.display='block';ball.className='';
+ if(turn===1){ // hücumçu
+   const q=attackerPool[i];
+   if(ix===q.c){
+     st.innerText="Hücumçu düzgün cavab verdi – QOL!";
+     ball.classList.add('kick');
+     s1++;
+     document.getElementById('s1').innerText=s1;
+     showWin();
+     return;
+   } else {
+     st.innerText="Hücumçu səhv etdi, qapıçının cavabı gözlənilir";
+     attackerWrong=true;
+     turn=2;
+     i++;
+   }
+ } else { // qapıçı
+   const q=keeperPool[j];
+   if(ix===q.c){
+     st.innerText="Qapıçı düzgün cavab verdi – QALİB!";
+     ball.classList.add('save');
+     s2++;
+     document.getElementById('s2').innerText=s2;
+     showWin();
+     return;
+   } else {
+     st.innerText="Hər iki iştirakçı səhv etdi – oyun davam edir";
+     ball.classList.add('kick');
+     if(attackerWrong){s1++;}
+     document.getElementById('s1').innerText=s1;
+     attackerWrong=false;
+     turn=1;
+     j++;
+   }
+ }
+ setTimeout(loadQ,900);
+}else{end();return;}}else{if(ix===q.c){st.innerText="Qapıçı topu tutdu!";ball.classList.add('save');s2++;turn=1;i++;}else{st.innerText="QOL!!!";ball.classList.add('kick');s1++;turn=1;i++;}}
+document.getElementById('s1').innerText=s1;document.getElementById('s2').innerText=s2;setTimeout(loadQ,900);}
+function showWin(){
+ qEl.innerHTML="<div style='font-size:32px;color:green'>HALALDI SƏNƏ ƏMİOĞLU !</div>";
+ aEl.innerHTML="";
+ document.getElementById('gameover').style.display='none';
+}
+
+function end(){document.getElementById('gameover').style.display='block';aEl.innerHTML="";qEl.innerHTML="";}
+loadQ();
+</script>
+</body>
+</html>
